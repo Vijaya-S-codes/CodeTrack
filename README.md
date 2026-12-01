@@ -80,4 +80,4 @@ Developed as a personal learning project by a Computer Science and Engineering s
 ![Revision Tracker](screenshots/revision.png)
 
 ### Daily Coding Activity
-![Daily Activity](screenshots/daily-activity.png)
+![Daily Coding Activity](screenshots/daily-activity.png)
