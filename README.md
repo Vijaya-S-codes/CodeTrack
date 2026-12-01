@@ -65,3 +65,19 @@ This project helped me gain practical experience in Java, Spring Boot, MySQL, RE
 ## Author
 
 Developed as a personal learning project by a Computer Science and Engineering student.
+## Screenshots
+
+### Login Page
+![Login Page](screenshots/login.png)
+
+### Dashboard
+![Dashboard](screenshots/dashboard.png)
+
+### Coding Problems
+![Coding Problems](screenshots/problems.png)
+
+### Revision Tracker
+![Revision Tracker](screenshots/revision.png)
+
+### Daily Coding Activity
+![Daily Activity](screenshots/daily-activity.png)
