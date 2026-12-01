@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeTrack | Topic Problems</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #10121c;
+            color: white;
+            min-height: 100vh;
+            padding: 35px 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #a78bfa;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #a4a7b5;
+            margin-bottom: 30px;
+        }
+
+        .problem-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .problem-card {
+            background: #191c2b;
+            border: 1px solid #303448;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        .problem-card h2 {
+            color: #a78bfa;
+            margin-bottom: 15px;
+        }
+
+        .detail {
+            color: #cbd5e1;
+            margin: 10px 0;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #303448;
+            color: #c4b5fd;
+            padding: 6px 10px;
+            border-radius: 6px;
+            margin: 5px 5px 5px 0;
+            font-size: 13px;
+        }
+
+        .problem-link {
+            display: inline-block;
+            color: #a78bfa;
+            margin-top: 12px;
+            text-decoration: none;
+        }
+
+        #message {
+            color: #f59e0b;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 30px;
+            color: #a78bfa;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1 id="topicTitle">Loading Topic...</h1>
+    <p class="subtitle">Your coding problems under this topic.</p>
+
+    <div id="problemList" class="problem-list"></div>
+
+    <p id="message"></p>
+
+    <a href="index.html" class="back">
+        ← Back to Dashboard
+    </a>
+
+</div>
+
+<script>
+    const topicId = new URLSearchParams(window.location.search).get("id");
+
+    const topicTitle = document.getElementById("topicTitle");
+    const problemList = document.getElementById("problemList");
+    const message = document.getElementById("message");
+
+    async function loadTopicProblems() {
+        try {
+            if (!topicId) {
+                message.textContent = "Invalid topic selected.";
+                return;
+            }
+
+            const [topicResponse, problemResponse] = await Promise.all([
+                fetch("/api/topics"),
+                fetch("/api/problems")
+            ]);
+
+            if (problemResponse.status === 401 ||
+                problemResponse.status === 403) {
+                message.textContent = "Please login to view your problems.";
+                return;
+            }
+
+            if (!topicResponse.ok || !problemResponse.ok) {
+                throw new Error("Unable to load data");
+            }
+
+            const topics = await topicResponse.json();
+            const problems = await problemResponse.json();
+
+            const selectedTopic = topics.find(
+                topic => String(topic.topicId) === String(topicId)
+            );
+
+            if (!selectedTopic) {
+                message.textContent = "Topic not found.";
+                return;
+            }
+
+            topicTitle.textContent = selectedTopic.topicName;
+
+            const filteredProblems = problems.filter(
+                problem =>
+                    problem.topic &&
+                    String(problem.topic.topicId) === String(topicId)
+            );
+
+            problemList.innerHTML = "";
+
+            if (filteredProblems.length === 0) {
+                message.textContent =
+                    "No problems added under this topic yet!";
+                return;
+            }
+
+            message.textContent = "";
+
+            filteredProblems.forEach(problem => {
+                const card = document.createElement("div");
+                card.className = "problem-card";
+
+                const title = document.createElement("h2");
+                title.textContent = problem.title;
+
+                const platform = document.createElement("p");
+                platform.className = "detail";
+                platform.textContent = "Platform: " + (problem.platform || "N/A");
+
+                const badges = document.createElement("div");
+
+                [problem.difficulty, problem.status].forEach(value => {
+                    const badge = document.createElement("span");
+                    badge.className = "badge";
+                    badge.textContent = value || "N/A";
+                    badges.appendChild(badge);
+                });
+
+                card.appendChild(title);
+                card.appendChild(platform);
+                card.appendChild(badges);
+
+                if (problem.problemUrl) {
+                    const link = document.createElement("a");
+                    link.className = "problem-link";
+                    link.textContent = "Open Problem ↗";
+                    link.href = problem.problemUrl;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    card.appendChild(link);
+                }
+
+                problemList.appendChild(card);
+            });
+
+        } catch (error) {
+            console.error(error);
+            message.textContent =
+                "Unable to load problems. Please try again.";
+        }
+    }
+
+    loadTopicProblems();
+</script>
+</body>
+</html>
+
+</body>
+</html>

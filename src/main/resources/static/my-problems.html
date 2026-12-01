@@ -1,0 +1,344 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeTrack | My Problems</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 35px 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #38bdf8;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+        }
+
+        .add-btn {
+            background: #0ea5e9;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+
+        .problem-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .problem-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        .problem-card h2 {
+            color: #38bdf8;
+            margin-bottom: 14px;
+        }
+
+        .detail {
+            color: #cbd5e1;
+            margin: 10px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 6px;
+            background: #334155;
+            color: #7dd3fc;
+            font-size: 13px;
+            margin: 5px 5px 5px 0;
+        }
+
+        .problem-link {
+            display: inline-block;
+            color: #38bdf8;
+            margin-top: 12px;
+            text-decoration: none;
+        }
+
+        .delete-btn {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    margin-top: 18px;
+    background: #e11d48;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.delete-btn:hover {
+    background: #be123c;
+}
+
+        .delete-btn:hover {
+            background: #b91c1c;
+        }
+
+        #message {
+            text-align: center;
+            color: #94a3b8;
+            margin-top: 35px;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 30px;
+            color: #38bdf8;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>My Coding Problems</h1>
+            <p class="subtitle">Track your coding practice in one place.</p>
+        </div>
+
+        <a href="add-problem.html" class="add-btn">
+            + Add Problem
+        </a>
+    </div>
+<input
+    type="text"
+    id="searchInput"
+    placeholder="Search problems by title..."
+    style="width: 100%; padding: 12px; margin-bottom: 20px;
+    border-radius: 8px; border: 1px solid #334155;
+    background: #1e293b; color: white; font-size: 15px;"
+>
+<select id="difficultyFilter"
+    style="width: 100%; padding: 12px; margin-bottom: 20px;
+    border-radius: 8px; border: 1px solid #334155;
+    background: #1e293b; color: white; font-size: 15px;">
+
+    <option value="">All Difficulties</option>
+    <option value="EASY">Easy</option>
+    <option value="MEDIUM">Medium</option>
+    <option value="HARD">Hard</option>
+
+</select>
+    <div id="problemList" class="problem-list"></div>
+    <p id="noMatchMessage" style="display: none; text-align: center;
+color: #f59e0b; margin-top: 25px; font-size: 16px;">
+    No matching problems found! Try changing your search or filters.
+</p>
+    <p id="message">Loading your problems...</p>
+
+    <a href="index.html" class="back">
+        ← Back to Dashboard
+    </a>
+
+</div>
+
+<script>
+
+    const problemList = document.getElementById("problemList");
+    const message = document.getElementById("message");
+    const searchInput = document.getElementById("searchInput");
+    const difficultyFilter = document.getElementById("difficultyFilter");
+    const noMatchMessage = document.getElementById("noMatchMessage");
+    async function loadProblems() {
+
+        try {
+
+            const response = await fetch("/api/problems");
+
+            if (response.status === 401 || response.status === 403) {
+                message.textContent = "Please login to view your problems.";
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error("Unable to load problems");
+            }
+
+            const problems = await response.json();
+
+            problemList.innerHTML = "";
+
+            if (problems.length === 0) {
+                message.textContent = "No problems added yet. Start coding!";
+                return;
+            }
+
+            message.textContent = "";
+            function filterProblems() {
+    const searchText = searchInput.value.toLowerCase();
+    const selectedDifficulty = difficultyFilter.value;
+
+    const cards = problemList.querySelectorAll(".problem-card");
+
+    let visibleCount = 0;
+
+cards.forEach(card => {
+    const title = card.querySelector("h2").textContent.toLowerCase();
+    const difficulty = card.dataset.difficulty;
+
+    const matchesSearch = title.includes(searchText);
+    const matchesDifficulty =
+        selectedDifficulty === "" ||
+        difficulty === selectedDifficulty;
+
+    if (matchesSearch && matchesDifficulty) {
+        card.style.display = "block";
+        visibleCount++;
+    } else {
+        card.style.display = "none";
+    }
+});
+
+noMatchMessage.style.display =
+    visibleCount === 0 ? "block" : "none";
+}
+
+searchInput.addEventListener("input", filterProblems);
+difficultyFilter.addEventListener("change", filterProblems);
+            problems.forEach(problem => {
+
+                const card = document.createElement("div");
+                card.className = "problem-card";
+                card.dataset.difficulty = problem.difficulty || "";
+                const title = document.createElement("h2");
+                title.textContent = problem.title || "Untitled";
+
+                const topic = document.createElement("p");
+                topic.className = "detail";
+                topic.textContent =
+                    "Topic: " + (problem.topic?.topicName || "N/A");
+
+                const platform = document.createElement("p");
+                platform.className = "detail";
+                platform.textContent =
+                    "Platform: " + (problem.platform || "N/A");
+
+                const badges = document.createElement("div");
+
+                [problem.difficulty, problem.status].forEach(value => {
+                    const badge = document.createElement("span");
+                    badge.className = "badge";
+                    badge.textContent = value || "N/A";
+                    badges.appendChild(badge);
+                });
+
+                card.appendChild(title);
+                card.appendChild(topic);
+                card.appendChild(platform);
+                card.appendChild(badges);
+
+                if (problem.problemUrl) {
+                    const link = document.createElement("a");
+                    link.className = "problem-link";
+                    link.textContent = "Open Problem ↗";
+                    link.href = problem.problemUrl;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    card.appendChild(link);
+                }
+                
+const editButton = document.createElement("button");
+
+editButton.textContent = "Edit Problem";
+editButton.style.width = "100%";
+editButton.style.padding = "10px";
+editButton.style.marginTop = "18px";
+editButton.style.background = "#0ea5e9";
+editButton.style.color = "white";
+editButton.style.border = "none";
+editButton.style.borderRadius = "7px";
+editButton.style.cursor = "pointer";
+
+editButton.addEventListener("click", () => {
+    window.location.href =
+        "edit-problem.html?id=" + problem.problemId;
+});
+
+card.appendChild(editButton);
+
+                const deleteButton = document.createElement("button");
+                deleteButton.className = "delete-btn";
+                deleteButton.textContent = "Delete Problem";
+
+                deleteButton.addEventListener("click", async () => {
+
+                    if (!confirm("Are you sure you want to delete this problem?")) {
+                        return;
+                    }
+
+                    try {
+                        const deleteResponse = await fetch(
+                            "/api/problems/" + problem.problemId,
+                            { method: "DELETE" }
+                        );
+
+                        if (deleteResponse.ok) {
+                            loadProblems();
+                        } else {
+                            alert("Unable to delete problem. Please login again.");
+                        }
+
+                    } catch (error) {
+                        alert("Unable to connect to server.");
+                    }
+                });
+
+                card.appendChild(deleteButton);
+                problemList.appendChild(card);
+
+            });
+
+        } catch (error) {
+            message.textContent = "Unable to load problems. Please try again.";
+        }
+    }
+
+    loadProblems();
+
+</script>
+
+</body>
+</html>

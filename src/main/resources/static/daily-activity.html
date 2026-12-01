@@ -1,0 +1,257 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeTrack | Daily Activity</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #10121c;
+            color: white;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #a78bfa;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #a4a7b5;
+            margin-bottom: 30px;
+        }
+
+        .activity-card {
+            background: #191c2b;
+            border: 1px solid #303448;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 22px;
+        }
+
+        label {
+            display: block;
+            margin-top: 18px;
+            color: #cbd5e1;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            margin-top: 9px;
+            background: #10121c;
+            color: white;
+            border: 1px solid #475569;
+            border-radius: 8px;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin-top: 20px;
+            background: #7c3aed;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #6d28d9;
+        }
+
+        .activity-item {
+            background: #191c2b;
+            border: 1px solid #303448;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .activity-item h3 {
+            color: #a78bfa;
+            margin-bottom: 10px;
+        }
+
+        .activity-item p {
+            color: #cbd5e1;
+        }
+
+        #message {
+            margin-top: 15px;
+            color: #94a3b8;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 20px;
+            color: #38bdf8;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Daily Coding Activity 📅</h1>
+
+    <p class="subtitle">
+        Track your daily problem-solving progress.
+    </p>
+
+    <div class="activity-card">
+
+        <h2 style="color:#a78bfa;">Record Today's Activity</h2>
+
+        <form id="activityForm">
+
+            <label for="activityDate">Activity Date</label>
+            <input type="date" id="activityDate" required>
+
+            <label for="problemsSolved">Problems Solved</label>
+            <input
+                type="number"
+                id="problemsSolved"
+                min="0"
+                step="1"
+                placeholder="Enter number of problems solved"
+                required
+            >
+
+            <button type="submit">Save Activity</button>
+
+        </form>
+
+        <p id="message"></p>
+
+    </div>
+
+    <h2 style="color:#a78bfa; margin-bottom:20px;">
+        Your Coding History
+    </h2>
+
+    <div id="activityList"></div>
+
+    <a href="index.html" class="back">
+        ← Back to Dashboard
+    </a>
+
+</div>
+
+<script>
+
+    const activityForm = document.getElementById("activityForm");
+    const activityDate = document.getElementById("activityDate");
+    const problemsSolved = document.getElementById("problemsSolved");
+    const message = document.getElementById("message");
+    const activityList = document.getElementById("activityList");
+
+    activityDate.value = new Date().toLocaleDateString("en-CA");
+
+    async function loadActivities() {
+
+        try {
+            const response = await fetch("/api/activity");
+
+            if (!response.ok) {
+                throw new Error("Unable to load activities");
+            }
+
+            const activities = await response.json();
+
+            activityList.innerHTML = "";
+
+            if (activities.length === 0) {
+                activityList.textContent = "No coding activity recorded yet!";
+                return;
+            }
+
+            activities.forEach(activity => {
+
+                const card = document.createElement("div");
+                card.className = "activity-item";
+
+                const heading = document.createElement("h3");
+                heading.textContent = activity.activityDate;
+
+                const count = document.createElement("p");
+                count.textContent =
+                    "Problems Solved: " + activity.problemsSolved;
+
+                card.appendChild(heading);
+                card.appendChild(count);
+
+                activityList.appendChild(card);
+
+            });
+
+        } catch (error) {
+            console.error(error);
+            activityList.textContent =
+                "Unable to load coding activity.";
+        }
+    }
+
+    activityForm.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const activity = {
+            activityDate: activityDate.value,
+            problemsSolved: Number(problemsSolved.value)
+        };
+
+        try {
+
+            const response = await fetch("/api/activity", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(activity)
+            });
+
+            if (!response.ok) {
+                throw new Error("Unable to save activity");
+            }
+
+            message.style.color = "#4ade80";
+            message.textContent = "Activity saved successfully!";
+
+            problemsSolved.value = "";
+
+            await loadActivities();
+
+        } catch (error) {
+
+            console.error(error);
+            message.style.color = "#f87171";
+            message.textContent =
+                "Could not save activity. Please try again.";
+
+        }
+
+    });
+
+    loadActivities();
+
+</script>
+
+</body>
+</html>

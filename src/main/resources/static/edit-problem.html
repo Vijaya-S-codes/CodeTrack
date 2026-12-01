@@ -1,0 +1,297 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeTrack | Edit Problem</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: #1e293b;
+            padding: 35px;
+            border-radius: 16px;
+            border: 1px solid #334155;
+        }
+
+        h1 {
+            text-align: center;
+            color: #38bdf8;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #94a3b8;
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin: 18px 0 8px;
+            color: #cbd5e1;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            background: #0f172a;
+            color: white;
+            outline: none;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: #38bdf8;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 90px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 25px;
+            background: #0ea5e9;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0284c7;
+        }
+
+        #message {
+            text-align: center;
+            margin-top: 18px;
+        }
+
+        .back {
+            display: block;
+            text-align: center;
+            margin-top: 22px;
+            color: #38bdf8;
+            text-decoration: none;
+        }
+
+        @media (max-width: 500px) {
+            .row {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>CodeTrack</h1>
+    <p class="subtitle">Update your coding problem</p>
+
+    <form id="editForm">
+
+        <label for="title">Problem Title</label>
+        <input type="text" id="title" required>
+
+        <label for="platform">Platform</label>
+        <select id="platform" required>
+            <option value="LeetCode">LeetCode</option>
+            <option value="HackerRank">HackerRank</option>
+            <option value="CodeChef">CodeChef</option>
+            <option value="GeeksforGeeks">GeeksforGeeks</option>
+            <option value="Other">Other</option>
+        </select>
+
+        <div class="row">
+            <div>
+                <label for="difficulty">Difficulty</label>
+                <select id="difficulty" required>
+                    <option value="EASY">Easy</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="HARD">Hard</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="status">Status</label>
+                <select id="status" required>
+                    <option value="NOT_STARTED">Not Started</option>
+                    <option value="ATTEMPTED">Attempted</option>
+                    <option value="SOLVED">Solved</option>
+                </select>
+            </div>
+        </div>
+
+        <label for="problemUrl">Problem URL</label>
+        <input type="url" id="problemUrl">
+
+        <label for="solutionNotes">Solution Notes</label>
+        <textarea id="solutionNotes"></textarea>
+
+        <div class="row">
+            <div>
+                <label for="timeComplexity">Time Complexity</label>
+                <input type="text" id="timeComplexity">
+            </div>
+
+            <div>
+                <label for="spaceComplexity">Space Complexity</label>
+                <input type="text" id="spaceComplexity">
+            </div>
+        </div>
+
+        <button type="submit">Update Problem</button>
+
+        <p id="message"></p>
+
+    </form>
+
+    <a href="my-problems.html" class="back">
+        ← Back to My Problems
+    </a>
+
+</div>
+
+<script>
+
+    const params = new URLSearchParams(window.location.search);
+    const problemId = params.get("id");
+    const message = document.getElementById("message");
+
+    async function loadProblem() {
+
+        if (!problemId) {
+            message.textContent = "Problem ID is missing.";
+            return;
+        }
+
+        try {
+            const response = await fetch("/api/problems");
+
+            if (!response.ok) {
+                throw new Error("Unable to load problems");
+            }
+
+            const problems = await response.json();
+
+            const problem = problems.find(
+                item => String(item.problemId) === problemId
+            );
+
+            if (!problem) {
+                message.textContent = "Problem not found.";
+                return;
+            }
+
+            document.getElementById("title").value =
+                problem.title || "";
+
+            document.getElementById("platform").value =
+                problem.platform || "Other";
+
+            document.getElementById("difficulty").value =
+                problem.difficulty || "EASY";
+
+            document.getElementById("status").value =
+                problem.status || "NOT_STARTED";
+
+            document.getElementById("problemUrl").value =
+                problem.problemUrl || "";
+
+            document.getElementById("solutionNotes").value =
+                problem.solutionNotes || "";
+
+            document.getElementById("timeComplexity").value =
+                problem.timeComplexity || "";
+
+            document.getElementById("spaceComplexity").value =
+                problem.spaceComplexity || "";
+
+        } catch (error) {
+            message.textContent = "Unable to load problem details.";
+        }
+    }
+
+    loadProblem();
+
+    document.getElementById("editForm")
+        .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const updatedProblem = {
+                title: document.getElementById("title").value,
+                platform: document.getElementById("platform").value,
+                difficulty: document.getElementById("difficulty").value,
+                status: document.getElementById("status").value,
+                problemUrl: document.getElementById("problemUrl").value,
+                solutionNotes: document.getElementById("solutionNotes").value,
+                timeComplexity: document.getElementById("timeComplexity").value,
+                spaceComplexity: document.getElementById("spaceComplexity").value
+            };
+
+            try {
+                const response = await fetch(
+                    "/api/problems/" + problemId,
+                    {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(updatedProblem)
+                    }
+                );
+
+                if (response.ok) {
+                    message.style.color = "#4ade80";
+                    message.textContent = "Problem updated successfully!";
+
+                    setTimeout(() => {
+                        window.location.href = "my-problems.html";
+                    }, 1000);
+
+                } else {
+                    message.style.color = "#f87171";
+                    message.textContent = "Unable to update problem.";
+                }
+
+            } catch (error) {
+                message.style.color = "#f87171";
+                message.textContent = "Unable to connect to server.";
+            }
+        });
+
+</script>
+
+</body>
+</html>

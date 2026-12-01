@@ -1,0 +1,361 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeTrack | Revision Tracker</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #10121c;
+            color: white;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #a78bfa;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #a4a7b5;
+            margin-bottom: 30px;
+        }
+
+        .revision-card {
+            background: #191c2b;
+            border: 1px solid #303448;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 18px;
+        }
+
+        .revision-card h3 {
+            color: #a78bfa;
+            margin-bottom: 12px;
+        }
+
+        .revision-card p {
+            color: #cbd5e1;
+            margin: 9px 0;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+
+        .pending {
+            background: #78350f;
+            color: #fcd34d;
+        }
+
+        .completed {
+            background: #14532d;
+            color: #86efac;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 25px;
+            color: #38bdf8;
+            text-decoration: none;
+        }
+
+        #message {
+            color: #94a3b8;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Revision Tracker 📚</h1>
+
+    <p class="subtitle">
+        Review your coding problems and track your revision progress.
+    </p>
+
+<div class="revision-card">
+    <h2 style="color: #a78bfa; margin-bottom: 20px;">
+        Schedule a Revision
+    </h2>
+
+    <form id="revisionForm">
+
+        <label for="problemSelect">Select Problem</label>
+        <select id="problemSelect" required
+                style="width: 100%; padding: 12px; margin: 10px 0 18px;
+                background: #10121c; color: white;
+                border: 1px solid #475569; border-radius: 8px;">
+            <option value="">Loading problems...</option>
+        </select>
+
+        <label for="revisionDate">Revision Date</label>
+        <input type="date" id="revisionDate" required
+               style="width: 100%; padding: 12px; margin: 10px 0 18px;
+               background: #10121c; color: white;
+               border: 1px solid #475569; border-radius: 8px;">
+
+        <label for="revisionNotes">Revision Notes</label>
+        <textarea id="revisionNotes"
+                  placeholder="What do you want to revise?"
+                  style="width: 100%; padding: 12px; margin: 10px 0;
+                  background: #10121c; color: white;
+                  border: 1px solid #475569; border-radius: 8px;
+                  min-height: 90px;"></textarea>
+
+        <button type="submit"
+                style="width: 100%; padding: 13px; margin-top: 15px;
+                background: #7c3aed; color: white; border: none;
+                border-radius: 8px; cursor: pointer;">
+            Add Revision
+        </button>
+
+    </form>
+</div>
+
+    <div id="revisionList"></div>
+
+    <p id="message">Loading revisions...</p>
+
+    <a href="index.html" class="back">
+        ← Back to Dashboard
+    </a>
+
+</div>
+
+<script>
+
+async function loadProblems() {
+    const problemSelect = document.getElementById("problemSelect");
+
+    try {
+        const response = await fetch("/api/problems");
+
+        if (!response.ok) {
+            throw new Error("Unable to load problems");
+        }
+
+        const problems = await response.json();
+
+        problemSelect.innerHTML =
+            '<option value="">Select a problem</option>';
+
+        if (problems.length === 0) {
+            problemSelect.innerHTML =
+                '<option value="">No problems available</option>';
+            return;
+        }
+
+        problems.forEach(problem => {
+            const option = document.createElement("option");
+
+            option.value = problem.problemId;
+            option.textContent =
+                problem.title + " - " + problem.platform;
+
+            problemSelect.appendChild(option);
+        });
+
+    } catch (error) {
+        console.error(error);
+
+        problemSelect.innerHTML =
+            '<option value="">Unable to load problems</option>';
+    }
+}
+
+loadProblems();
+
+document.getElementById("revisionForm")
+    .addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const problemId =
+            document.getElementById("problemSelect").value;
+
+        const revision = {
+            revisionDate:
+                document.getElementById("revisionDate").value,
+
+            notes:
+                document.getElementById("revisionNotes").value
+        };
+
+        const message = document.getElementById("message");
+
+        try {
+            const response = await fetch(
+                "/api/revisions/" + problemId,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(revision)
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to save revision");
+            }
+
+            message.style.color = "#4ade80";
+            message.textContent = "Revision added successfully!";
+
+            document.getElementById("revisionForm").reset();
+
+            await loadRevisions();
+
+        } catch (error) {
+            console.error(error);
+
+            message.style.color = "#f87171";
+            message.textContent =
+                "Could not save revision. Please try again.";
+        }
+    });
+
+    async function loadRevisions() {
+        const revisionList = document.getElementById("revisionList");
+        const message = document.getElementById("message");
+
+        try {
+            const response = await fetch("/api/revisions");
+
+            if (response.status === 401 || response.status === 403) {
+                message.textContent = "Please log in again.";
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error("Unable to load revisions");
+            }
+
+            const revisions = await response.json();
+
+            revisionList.innerHTML = "";
+
+            if (revisions.length === 0) {
+                message.textContent = "No revisions added yet!";
+                return;
+            }
+
+            message.textContent = "";
+
+            revisions.forEach(revision => {
+                const card = document.createElement("div");
+                card.className = "revision-card";
+
+                const heading = document.createElement("h3");
+                heading.textContent =
+                    revision.problem.title;
+
+                const date = document.createElement("p");
+                date.textContent =
+                    "Revision Date: " + revision.revisionDate;
+
+                const notes = document.createElement("p");
+                notes.textContent =
+                    "Notes: " + (revision.notes || "No notes added");
+
+                const badge = document.createElement("span");
+                badge.className = revision.completed
+                    ? "badge completed"
+                    : "badge pending";
+
+                badge.textContent = revision.completed
+                    ? "Completed"
+                    : "Pending";
+
+                card.appendChild(heading);
+card.appendChild(date);
+card.appendChild(notes);
+card.appendChild(badge);
+
+// Show Complete button only for pending revisions
+if (!revision.completed) {
+
+    const completeButton = document.createElement("button");
+
+    completeButton.textContent = "Mark as Completed";
+
+    completeButton.style.cssText = `
+        display: block;
+        margin-top: 18px;
+        padding: 10px 18px;
+        background: #16a34a;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+    `;
+
+    completeButton.addEventListener("click", async function() {
+
+        try {
+            const response = await fetch(
+                "/api/revisions/" + revision.revisionId + "/complete",
+                {
+                    method: "PUT"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to complete revision");
+            }
+
+            message.style.color = "#4ade80";
+            message.textContent = "Revision completed successfully!";
+
+            await loadRevisions();
+
+        } catch (error) {
+            console.error(error);
+            message.style.color = "#f87171";
+            message.textContent = "Could not complete revision.";
+        }
+    });
+
+    card.appendChild(completeButton);
+}
+
+revisionList.appendChild(card);
+            });
+
+        } catch (error) {
+            console.error(error);
+            message.textContent =
+                "Unable to load revisions. Please try again.";
+        }
+    }
+
+    loadRevisions();
+</script>
+</body>
+</html>
+
+</body>
+</html>
